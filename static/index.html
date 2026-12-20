@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grabber – Video &amp; Audio Downloader</title>
+<style>
+  :root{--bg:#0e0f13;--card:#171921;--line:#272a36;--txt:#eef0f6;--mut:#8b90a3;--acc:#7c5cff;--acc2:#00d1b2;--err:#ff5d6c}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1b1740 0,var(--bg) 60%);color:var(--txt);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+  main{max-width:720px;margin:0 auto;padding:48px 20px 80px}
+  h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+  h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--mut);margin:0 0 28px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .row{display:flex;gap:10px}
+  input[type=text]{flex:1;min-width:0;background:#0f1117;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:14px 16px;font-size:16px;outline:none}
+  input[type=text]:focus{border-color:var(--acc)}
+  button{border:0;border-radius:12px;padding:14px 20px;font-size:16px;font-weight:600;cursor:pointer;color:#fff;background:var(--acc)}
+  button:hover{filter:brightness(1.1)} button:disabled{opacity:.5;cursor:default}
+  button.ghost{background:#232637;color:var(--txt)}
+  .badges{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .badge{font-size:12px;color:var(--mut);border:1px solid var(--line);padding:3px 10px;border-radius:99px}
+  #preview{display:none;margin-top:18px}
+  .pv{display:flex;gap:14px}
+  .pv img{width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#0f1117;flex:none}
+  .pv h3{margin:0 0 4px;font-size:16px;line-height:1.3}
+  .meta{color:var(--mut);font-size:14px}
+  .chip{display:inline-block;background:#232637;border-radius:8px;padding:2px 8px;font-size:12px;margin:6px 6px 0 0}
+  .chip.hi{background:#2a2160;color:#cbbfff}
+  .tabs{display:flex;gap:6px;margin:18px 0 12px}
+  .tab{flex:1;background:#0f1117;border:1px solid var(--line);color:var(--mut);padding:10px;border-radius:10px;text-align:center}
+  .tab.on{border-color:var(--acc);color:var(--txt);background:#1c1a3a}
+  .opts{display:flex;gap:8px;flex-wrap:wrap}
+  .opt{background:#0f1117;border:1px solid var(--line);color:var(--txt);padding:9px 14px;border-radius:10px;font-weight:500;font-size:15px}
+  .opt.on{border-color:var(--acc2);background:#0d2a2a}
+  .opt.off{opacity:.35}
+  #go{width:100%;margin-top:16px;background:linear-gradient(90deg,var(--acc),#5b8cff);padding:16px}
+  .bar{height:10px;background:#0f1117;border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+  #status{margin-top:10px;color:var(--mut);font-size:14px;min-height:20px}
+  #status.err{color:var(--err)}
+  #note{margin-top:10px;font-size:13px;color:#e9c46a}
+  .hist{margin-top:26px} .hist h2{font-size:14px;color:var(--mut);font-weight:600;margin:0 0 8px;text-transform:uppercase;letter-spacing:.08em}
+  .hist a{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;color:var(--txt);text-decoration:none;background:var(--card);font-size:14px}
+  .hist a span:last-child{color:var(--mut);white-space:nowrap}
+  footer{margin-top:36px;color:var(--mut);font-size:12.5px}
+  @media(max-width:520px){.pv{flex-direction:column}.pv img{width:100%}.row{flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+  <h1><span>Grabber</span></h1>
+  <p class="sub">YouTube · Instagram · TikTok — one page, best quality available.</p>
+
+  <div class="card">
+    <div class="row">
+      <input id="url" type="text" placeholder="Paste a video link…" autocomplete="off" spellcheck="false">
+      <button id="fetch">Fetch</button>
+    </div>
+    <div class="badges"><span class="badge">YouTube</span><span class="badge">Shorts</span><span class="badge">Instagram Reels / Posts</span><span class="badge">TikTok</span></div>
+
+    <div id="preview">
+      <div class="pv">
+        <img id="thumb" alt="">
+        <div><h3 id="title"></h3><div class="meta" id="meta"></div><div id="chips"></div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab on" data-kind="video">🎬 Video</button>
+        <button class="tab" data-kind="audio">🎵 Audio only</button>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div id="note"></div>
+
+      <button id="go">Download</button>
+      <div class="bar" id="bar"><i id="fill"></i></div>
+      <div id="status"></div>
+    </div>
+  </div>
+
+  <div class="hist" id="hist" style="display:none"><h2>This session</h2><div id="histlist"></div></div>
+  <footer>Only download content you own or have permission to use. Respect the platforms' terms and creators' rights.</footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+let kind = 'video', quality = 'best', info = null;
+
+const VIDEO_OPTS = [['best','Best available'],['2160','4K'],['1440','1440p'],['1080','1080p']];
+const AUDIO_OPTS = [['mp3','MP3 (320 kbps)']];
+
+function renderOpts(){
+  const list = kind==='video' ? VIDEO_OPTS : AUDIO_OPTS;
+  if(!list.some(o=>o[0]===quality)) quality = list[0][0];
+  const maxH = info && info.heights && info.heights[0];
+  $('#opts').innerHTML = list.map(([v,l])=>{
+    const off = kind==='video' && v!=='best' && maxH && +v>maxH;
+    return `<button class="opt ${v===quality?'on':''} ${off?'off':''}" data-v="${v}">${l}</button>`;
+  }).join('');
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{quality=b.dataset.v;renderOpts();});
+  const n = $('#note');
+  if(kind==='video' && maxH){
+    n.textContent = maxH<1080 ? `Heads up: this video only offers up to ${maxH}p at the source.` : '';
+  } else n.textContent = '';
+}
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on'); kind=t.dataset.kind; renderOpts();
+});
+
+const fmtDur = s => s ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}` : '';
+const fmtSize = b => b>1e9 ? (b/1e9).toFixed(2)+' GB' : (b/1e6).toFixed(1)+' MB';
+
+async function api(path, body){
+  const r = await fetch(path, body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+  const j = await r.json().catch(()=>({error:'Server error'}));
+  if(!r.ok) throw new Error(j.error||'Request failed');
+  return j;
+}
+
+async function doFetch(){
+  const url = $('#url').value.trim(); if(!url) return;
+  $('#fetch').disabled = true; $('#fetch').textContent = '…';
+  $('#status').textContent=''; $('#status').className='';
+  try{
+    info = await api('/api/info',{url});
+    $('#thumb').src = info.thumbnail||''; $('#title').textContent = info.title||'Untitled';
+    $('#meta').textContent = [info.uploader, fmtDur(info.duration)].filter(Boolean).join(' · ');
+    const hs = (info.heights||[]).slice(0,4);
+    $('#chips').innerHTML = hs.map((h,i)=>`<span class="chip ${i===0?'hi':''}">${h}p</span>`).join('');
+    $('#preview').style.display='block'; renderOpts();
+  }catch(e){
+    $('#preview').style.display='block'; $('#title').textContent=''; $('#meta').textContent=''; $('#chips').innerHTML=''; $('#thumb').removeAttribute('src');
+    $('#status').textContent = e.message; $('#status').className='err'; info=null;
+  }
+  $('#fetch').disabled = false; $('#fetch').textContent = 'Fetch';
+}
+
+async function doDownload(){
+  if(!info) return;
+  const url = $('#url').value.trim();
+  $('#go').disabled = true; $('#bar').style.display='block'; $('#fill').style.width='0';
+  $('#status').className=''; $('#status').textContent='Starting…';
+  try{
+    const {id} = await api('/api/download',{url,kind,quality});
+    while(true){
+      await new Promise(r=>setTimeout(r,700));
+      const j = await api('/api/job/'+id);
+      if(j.status==='error') throw new Error(j.error);
+      $('#fill').style.width = (j.percent||0)+'%';
+      if(j.status==='downloading'){
+        const sp = j.speed ? ` · ${(j.speed/1e6).toFixed(1)} MB/s` : '';
+        const eta = j.eta ? ` · ${j.eta}s left` : '';
+        $('#status').textContent = `Downloading ${Math.round(j.percent||0)}%${sp}${eta}`;
+      } else if(j.status==='processing'){
+        $('#status').textContent = 'Merging / converting…';
+      } else if(j.status==='done'){
+        $('#fill').style.width='100%';
+        $('#status').textContent = `Done · ${j.filename} (${fmtSize(j.size)})`;
+        const a = document.createElement('a'); a.href='/api/file/'+id; a.download=''; document.body.appendChild(a); a.click(); a.remove();
+        addHist(id,j); break;
+      }
+    }
+  }catch(e){ $('#status').textContent = e.message; $('#status').className='err'; }
+  $('#go').disabled = false;
+}
+
+function addHist(id,j){
+  $('#hist').style.display='block';
+  const a = document.createElement('a'); a.href='/api/file/'+id;
+  a.innerHTML = `<span>${j.filename.replace(/</g,'&lt;')}</span><span>${fmtSize(j.size)}</span>`;
+  $('#histlist').prepend(a);
+}
+
+$('#fetch').onclick = doFetch; $('#go').onclick = doDownload;
+$('#url').addEventListener('keydown',e=>{if(e.key==='Enter')doFetch();});
+$('#url').addEventListener('paste',()=>setTimeout(doFetch,50));
+</script>
+</body>
+</html>
